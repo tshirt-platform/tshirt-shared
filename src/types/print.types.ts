@@ -30,11 +30,13 @@ export interface PrintConfigMeta {
   neck_drop_front_cm: number
   neck_drop_back_cm: number
   colors: GarmentColor[]
-  /** Render-service template ids per side: flat lay, on-model shots, ... shown in this order */
+  /** Render-service mockup ids per side, shown in this order. White shirts serve light colours, black ones dark */
   mockups?: Partial<Record<DesignSide, string[]>>
 }
 
 export interface GarmentMeasurements {
+  /** Decides how large a print may be; a T-shirt when absent */
+  shirtType?: ShirtType
   sizeChart: SizeChartRow[]
   /** Collar depth below HPS, cm */
   neckDropFrontCm: number

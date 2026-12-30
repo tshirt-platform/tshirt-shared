@@ -137,6 +137,7 @@ export function parsePrintConfig(raw: unknown): PrintConfigMeta | null {
 
 export function toGarmentMeasurements(meta: PrintConfigMeta): GarmentMeasurements {
   return {
+    shirtType: meta.shirt_type,
     sizeChart: meta.size_chart,
     neckDropFrontCm: meta.neck_drop_front_cm,
     neckDropBackCm: meta.neck_drop_back_cm,

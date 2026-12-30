@@ -1,4 +1,4 @@
-import type { DesignSide } from "../types/design.types"
+import type { DesignSide, ShirtType } from "../types/design.types"
 import type {
   ArtCalibration,
   ArtRect,
@@ -8,8 +8,9 @@ import type {
   PrintPlacement,
 } from "../types/print.types"
 
-// Limits sized to fit A3 DTF (297x420mm) and every common DTG platen
-export const DEFAULT_PRINT_CONFIG: PrintConfig = {
+// What a chest print is limited to on each kind of garment. A T-shirt takes the full 35 x 50 cm of a
+// large DTG platen; a polo's placket and a hoodie's pocket leave room for a smaller one.
+const SMALL_PRINT: PrintConfig = {
   maxPrintWidthMm: 279.4,
   maxPrintHeightMm: 355.6,
   chestUsage: 0.55,
@@ -17,6 +18,24 @@ export const DEFAULT_PRINT_CONFIG: PrintConfig = {
   hemMarginMm: 60,
   dpi: 300,
 }
+
+export const PRINT_CONFIGS: Record<ShirtType, PrintConfig> = {
+  tshirt: {
+    maxPrintWidthMm: 350,
+    maxPrintHeightMm: 500,
+    chestUsage: 350 / 480,
+    gapBelowCollarMm: 40,
+    hemMarginMm: 60,
+    dpi: 300,
+  },
+  polo: SMALL_PRINT,
+  hoodie: SMALL_PRINT,
+}
+
+export const DEFAULT_PRINT_CONFIG: PrintConfig = PRINT_CONFIGS.tshirt
+
+/** A shorter garment gets a shorter print, but never one below this share of the full height */
+const MIN_HEIGHT_SHARE = 0.6
 
 const MM_PER_INCH = 25.4
 
@@ -45,7 +64,7 @@ function assertValid(garment: GarmentMeasurements): void {
 export function derivePrintArea(
   garment: GarmentMeasurements,
   side: DesignSide,
-  config: PrintConfig = DEFAULT_PRINT_CONFIG
+  config: PrintConfig = PRINT_CONFIGS[garment.shirtType ?? "tshirt"]
 ): PrintArea {
   assertValid(garment)
 
@@ -59,16 +78,17 @@ export function derivePrintArea(
     config.maxPrintWidthMm,
     flatWidthMm * config.chestUsage
   )
-  const heightMm = Math.min(config.maxPrintHeightMm, widthMm / aspect)
+  const fullHeightMm = Math.min(config.maxPrintHeightMm, widthMm / aspect)
 
   const neckDropCm =
     side === "front" ? garment.neckDropFrontCm : garment.neckDropBackCm
   const topOffsetMm = neckDropCm * 10 + config.gapBelowCollarMm
 
   const maxBottomMm = minLengthCm * 10 - config.hemMarginMm
-  if (topOffsetMm + heightMm > maxBottomMm) {
+  const heightMm = Math.min(fullHeightMm, maxBottomMm - topOffsetMm)
+  if (heightMm < fullHeightMm * MIN_HEIGHT_SHARE) {
     throw new RangeError(
-      `Print does not fit on the ${side}: needs ${Math.round(topOffsetMm + heightMm)}mm ` +
+      `Print does not fit on the ${side}: needs ${Math.round(topOffsetMm + fullHeightMm * MIN_HEIGHT_SHARE)}mm ` +
         `from HPS but only ${Math.round(maxBottomMm)}mm is available`
     )
   }
