@@ -32,3 +32,21 @@ export function toMockupRect(area: PrintArea): MockupRect {
     height: (area.heightMm * scale) / MOCKUP_AREA.heightMm,
   }
 }
+
+const DARK_CLOTH_LUMINANCE = 0.075
+
+/** Black, navy, charcoal: a photo of a black shirt carries these, a dyed white one looks flat */
+export function isDarkCloth(hex: string): boolean {
+  const n = Number.parseInt(hex.replace("#", ""), 16)
+  const linear = [n >> 16, (n >> 8) & 255, n & 255].map((c) => {
+    const v = c / 255
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] < DARK_CLOTH_LUMINANCE
+}
+
+/** The photos that suit a fabric colour; all of them when none was taken for it */
+export function mockupsForColor<T extends { dark: boolean }>(mockups: T[], hex: string): T[] {
+  const fitting = mockups.filter((m) => m.dark === isDarkCloth(hex))
+  return fitting.length > 0 ? fitting : mockups
+}
