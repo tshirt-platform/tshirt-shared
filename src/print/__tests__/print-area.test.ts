@@ -26,17 +26,32 @@ describe("derivePrintArea", () => {
   it("sizes the print from the smallest chest (front)", () => {
     const area = derivePrintArea(tshirt, "front")
     expect(area.flatWidthMm).toBe(480)
-    expect(area.widthMm).toBeCloseTo(264, 5)
-    expect(area.heightMm).toBeCloseTo(336, 1)
-    expect(area.widthPx).toBe(3118)
-    expect(area.heightPx).toBe(3969)
-    expect(area.topOffsetMm).toBe(130)
+    expect(area.widthMm).toBeCloseTo(350, 5)
+    expect(area.heightMm).toBeCloseTo(500, 5)
+    expect(area.widthPx).toBe(4134)
+    expect(area.heightPx).toBe(5906)
+    expect(area.topOffsetMm).toBe(120)
   })
 
   it("uses the shallower neck drop on the back", () => {
     const area = derivePrintArea(tshirt, "back")
-    expect(area.topOffsetMm).toBe(75)
+    expect(area.topOffsetMm).toBe(65)
+    expect(area.widthMm).toBeCloseTo(350, 5)
+  })
+
+  it.each(["polo", "hoodie"] as const)("keeps the smaller print on a %s", (shirtType) => {
+    const area = derivePrintArea({ ...tshirt, shirtType }, "front")
     expect(area.widthMm).toBeCloseTo(264, 5)
+    expect(area.heightMm).toBeCloseTo(336, 1)
+  })
+
+  it("shortens the print on a slightly shorter garment instead of refusing it", () => {
+    const area = derivePrintArea(
+      { ...tshirt, sizeChart: [{ size: "S", shoulder: 42, chest: 96, length: 62 }] },
+      "front"
+    )
+    expect(area.heightMm).toBe(440)
+    expect(area.widthMm).toBeCloseTo(350, 5)
   })
 
   it("keeps the configured aspect ratio", () => {
@@ -109,12 +124,12 @@ describe("derivePrintArea", () => {
 describe("toArtRect", () => {
   it("places the front print on front-unline.png", () => {
     const rect = toArtRect(derivePrintArea(tshirt, "front"), FRONT_ART)
-    expect(rect).toEqual({ x: 312, y: 152, width: 278, height: 354 })
+    expect(rect).toEqual({ x: 267, y: 141, width: 368, height: 526 })
   })
 
   it("places the back print on back-unline.png", () => {
     const rect = toArtRect(derivePrintArea(tshirt, "back"), BACK_ART)
-    expect(rect).toEqual({ x: 282, y: 84, width: 252, height: 321 })
+    expect(rect).toEqual({ x: 241, y: 74, width: 334, height: 477 })
   })
 
   it("centres the print on the garment", () => {
@@ -139,11 +154,11 @@ describe("toPlacement", () => {
   it("emits the print-shop placement record", () => {
     expect(toPlacement(derivePrintArea(tshirt, "front"))).toEqual({
       side: "front",
-      print_size_mm: { width: 264, height: 336 },
-      artwork_px: { width: 3118, height: 3969 },
+      print_size_mm: { width: 350, height: 500 },
+      artwork_px: { width: 4134, height: 5906 },
       dpi: 300,
       reference: "HPS",
-      top_offset_mm: 130,
+      top_offset_mm: 120,
       horizontal_offset_mm: 0,
     })
   })
