@@ -7,6 +7,7 @@ import type {
   PrintConfig,
   PrintPlacement,
 } from "../types/print.types"
+import type { PrintSetup } from "../types/print-setup.types"
 
 // What a chest print is limited to on each kind of garment. A T-shirt takes the full 35 x 50 cm of a
 // large DTG platen; a polo's placket and a hoodie's pocket leave room for a smaller one.
@@ -28,8 +29,12 @@ export const PRINT_CONFIGS: Record<ShirtType, PrintConfig> = {
     hemMarginMm: 60,
     dpi: 300,
   },
+  longsleeve: SMALL_PRINT,
   polo: SMALL_PRINT,
   hoodie: SMALL_PRINT,
+  // No collar: measured from the top edge of the bag or panel
+  tote: { ...SMALL_PRINT, chestUsage: 0.74, gapBelowCollarMm: 60, hemMarginMm: 40 },
+  other: { ...SMALL_PRINT, chestUsage: 0.8, gapBelowCollarMm: 40, hemMarginMm: 40 },
 }
 
 export const DEFAULT_PRINT_CONFIG: PrintConfig = PRINT_CONFIGS.tshirt
@@ -57,9 +62,29 @@ function assertValid(garment: GarmentMeasurements): void {
   }
 }
 
+const collarDropCm = (garment: GarmentMeasurements, side: DesignSide): number =>
+  side === "front" ? garment.neckDropFrontCm : garment.neckDropBackCm
+
+/** The frame set in the admin for this product */
+function areaFromSetup(garment: GarmentMeasurements, side: DesignSide, setup: PrintSetup): PrintArea {
+  const frame = setup.frames[side]
+  if (!frame) throw new RangeError(`This product is not printed on the ${side}`)
+  return {
+    side,
+    widthMm: frame.width_mm,
+    heightMm: frame.height_mm,
+    widthPx: mmToPx(frame.width_mm, setup.dpi),
+    heightPx: mmToPx(frame.height_mm, setup.dpi),
+    topOffsetMm: collarDropCm(garment, side) * 10 + frame.top_mm,
+    offsetXMm: frame.offset_x_mm,
+    dpi: setup.dpi,
+    flatWidthMm: (Math.min(...garment.sizeChart.map((r) => r.chest)) * 10) / 2,
+  }
+}
+
 /**
- * One print size is shared by every size of a product, so it is derived from
- * the smallest chest and the shortest body in the chart.
+ * One print size is shared by every size of a product. It is the frame set in the admin, or without one it
+ * is derived from the smallest chest and the shortest body in the chart.
  */
 export function derivePrintArea(
   garment: GarmentMeasurements,
@@ -67,6 +92,7 @@ export function derivePrintArea(
   config: PrintConfig = PRINT_CONFIGS[garment.shirtType ?? "tshirt"]
 ): PrintArea {
   assertValid(garment)
+  if (garment.print) return areaFromSetup(garment, side, garment.print)
 
   const minChestCm = Math.min(...garment.sizeChart.map((r) => r.chest))
   const minLengthCm = Math.min(...garment.sizeChart.map((r) => r.length))
@@ -80,9 +106,7 @@ export function derivePrintArea(
   )
   const fullHeightMm = Math.min(config.maxPrintHeightMm, widthMm / aspect)
 
-  const neckDropCm =
-    side === "front" ? garment.neckDropFrontCm : garment.neckDropBackCm
-  const topOffsetMm = neckDropCm * 10 + config.gapBelowCollarMm
+  const topOffsetMm = collarDropCm(garment, side) * 10 + config.gapBelowCollarMm
 
   const maxBottomMm = minLengthCm * 10 - config.hemMarginMm
   const heightMm = Math.min(fullHeightMm, maxBottomMm - topOffsetMm)
@@ -100,6 +124,8 @@ export function derivePrintArea(
     widthPx: mmToPx(widthMm, config.dpi),
     heightPx: mmToPx(heightMm, config.dpi),
     topOffsetMm,
+    offsetXMm: 0,
+    dpi: config.dpi,
     flatWidthMm,
   }
 }
@@ -111,16 +137,17 @@ export function toArtRect(area: PrintArea, art: ArtCalibration): ArtRect {
   const height = area.heightMm / mmPerPx
 
   return {
-    x: Math.round(art.centerX - width / 2),
+    x: Math.round(art.centerX + area.offsetXMm / mmPerPx - width / 2),
     y: Math.round(art.hpsY + area.topOffsetMm / mmPerPx),
     width: Math.round(width),
     height: Math.round(height),
   }
 }
 
+/** What the order remembers about the print. Pass the garment: without it the shop learns neither method nor collar */
 export function toPlacement(
   area: PrintArea,
-  dpi: number = DEFAULT_PRINT_CONFIG.dpi
+  garment?: GarmentMeasurements
 ): PrintPlacement {
   return {
     side: area.side,
@@ -129,9 +156,13 @@ export function toPlacement(
       height: Math.round(area.heightMm * 10) / 10,
     },
     artwork_px: { width: area.widthPx, height: area.heightPx },
-    dpi,
+    dpi: area.dpi,
     reference: "HPS",
     top_offset_mm: Math.round(area.topOffsetMm * 10) / 10,
-    horizontal_offset_mm: 0,
+    horizontal_offset_mm: Math.round(area.offsetXMm * 10) / 10,
+    ...(garment ? { garment_type: garment.shirtType ?? "tshirt", collar_drop_mm: collarDropCm(garment, area.side) * 10 } : {}),
+    ...(garment?.print
+      ? { method: garment.print.method, min_line_mm: garment.print.min_line_mm, max_colors: garment.print.max_colors }
+      : {}),
   }
 }

@@ -2,7 +2,8 @@ import type { DesignAsset, GarmentSnapshot } from "./print.types"
 
 export type DesignSide = "front" | "back"
 
-export type ShirtType = "tshirt" | "polo" | "hoodie"
+/** What is printed on. "other" is any flat panel: an apron, a towel, a cushion cover */
+export type ShirtType = "tshirt" | "longsleeve" | "polo" | "hoodie" | "tote" | "other"
 
 export type ActiveTool = "select" | "text" | "image" | "shape"
 
