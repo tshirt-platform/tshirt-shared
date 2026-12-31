@@ -83,7 +83,9 @@ export function garmentDrawing(garment: GarmentMeasurements, side: DesignSide): 
     }
   } else if (type === "polo") {
     top = -20
-    cloth.push(mirrored([[neck * 0.75, -20], [neck * 1.12, 8], [side === "front" ? neck * 0.62 : neck, drop + 28], [0, drop]]))
+    // Two points in front, a plain band behind
+    const edge: Array<[number, number]> = side === "front" ? [[neck * 0.62, drop + 28], [0, drop]] : [[neck * 1.05, 34], [0, drop + 30]]
+    cloth.push(mirrored([[neck * 0.75, -20], [neck * 1.12, 8], ...edge]))
     if (side === "front") seams.push(`M${p(-16, drop)}V${n(drop + 140)}H16V${n(drop)}`)
   } else {
     seams.push(`M${p(-neck - 16, 5)}Q${p(-neck * 0.85, drop + 18)} ${p(0, drop + 18)}Q${p(neck * 0.85, drop + 18)} ${p(neck + 16, 5)}`)
