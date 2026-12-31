@@ -7,7 +7,7 @@ import type {
   SizeChartRow,
 } from "../types/print.types"
 import { SHIRT_TYPES } from "../constants/order.constants"
-import { parsePrintSetup } from "./print-setup"
+import { isFlatPanel, parsePrintSetup } from "./print-setup"
 
 // Screen colours, tuned toward real cotton (fabric always reads duller than pure digital)
 export const DEFAULT_GARMENT_COLORS: GarmentColor[] = [
@@ -140,11 +140,13 @@ export function parsePrintConfig(raw: unknown): PrintConfigMeta | null {
 }
 
 export function toGarmentMeasurements(meta: PrintConfigMeta): GarmentMeasurements {
+  // A bag has no collar, whatever was stored: prints on it are measured from the top edge
+  const flat = isFlatPanel(meta.shirt_type)
   return {
     shirtType: meta.shirt_type,
     sizeChart: meta.size_chart,
-    neckDropFrontCm: meta.neck_drop_front_cm,
-    neckDropBackCm: meta.neck_drop_back_cm,
+    neckDropFrontCm: flat ? 0 : meta.neck_drop_front_cm,
+    neckDropBackCm: flat ? 0 : meta.neck_drop_back_cm,
     ...(meta.print ? { print: meta.print } : {}),
   }
 }
