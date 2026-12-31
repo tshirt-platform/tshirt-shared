@@ -62,7 +62,9 @@ describe("a product's own print setup", () => {
 
   it.each([
     [{ method: "toString" }], [{ dpi: 72 }], [{ dpi: Number.NaN }], [{ max_colors: 1.5 }], [{ frames: {} }],
-    [{ frames: { front: { width_mm: 5, height_mm: 100, top_mm: 0 } } }], [{ min_line_mm: -1 }],
+    [{ frames: { front: { width_mm: 5, height_mm: 100, top_mm: 0 } } }], [{ min_line_mm: -1 }], [{ min_line_mm: 1000 }],
+    [{ frames: { front: { width_mm: 1e300, height_mm: 100, top_mm: 0 } } }],
+    [{ frames: { front: { width_mm: 100, height_mm: 100, top_mm: 0, offset_x_mm: 1e9 } } }],
   ])("rejects %j", (over) => expect(parsePrintSetup({ ...setup, ...over })).toBeNull())
 })
 
@@ -88,6 +90,15 @@ describe("suggestions and checks", () => {
     const setup = suggestPrintSetup(polo)
     expect(setup.frames.front!.offset_x_mm - setup.frames.front!.width_mm / 2).toBeGreaterThan(16)
     expect(printSetupProblems(polo, setup)).toEqual([])
+  })
+
+  it("suggests nothing rather than a frame that cannot be stored", () => {
+    const small = (shirtType: "hoodie" | "polo", chest: number, length: number, drop: number) =>
+      ({ shirtType, sizeChart: [{ size: "1", shoulder: 20, chest, length }], neckDropFrontCm: drop, neckDropBackCm: 2 })
+    expect(suggestPrintSetup(small("hoodie", 35.4, 33, 13.7)).frames.front).toBeUndefined()
+    const polo = small("polo", 50, 36, 5)
+    expect(printSetupProblems(polo, suggestPrintSetup(polo)).filter((p) => p.side === "front")).toEqual([])
+    expect(suggestPrintSetup({ ...polo, sizeChart: [] }).frames).toEqual({})
   })
 
   it("names each way a frame can fail", () => {
