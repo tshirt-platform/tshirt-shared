@@ -13,6 +13,7 @@ const MIN_FRAME_MM = 20
 /** Nothing sold here is larger; the renderer refuses more than this too */
 const MAX_FRAME_MM = 2000
 const MAX_LINE_MM = 20
+const MAX_COLORS = 100
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v)
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v)
@@ -33,8 +34,8 @@ export function parsePrintSetup(raw: unknown): PrintSetup | null {
   const { method, dpi, min_image_dpi, min_line_mm, max_colors } = raw
   if (!isPrintMethod(method)) return null
   if (!isNumber(dpi) || dpi < PRINT_DPI_RANGE.min || dpi > PRINT_DPI_RANGE.max) return null
-  if (!isNumber(min_image_dpi) || min_image_dpi <= 0 || !isNumber(min_line_mm) || min_line_mm < 0 || min_line_mm > MAX_LINE_MM) return null
-  if (max_colors !== null && !(isNumber(max_colors) && Number.isInteger(max_colors) && max_colors >= 1)) return null
+  if (!isNumber(min_image_dpi) || min_image_dpi <= 0 || min_image_dpi > PRINT_DPI_RANGE.max || !isNumber(min_line_mm) || min_line_mm < 0 || min_line_mm > MAX_LINE_MM) return null
+  if (max_colors !== null && !(isNumber(max_colors) && Number.isInteger(max_colors) && max_colors >= 1 && max_colors <= MAX_COLORS)) return null
 
   const frames: PrintSetup["frames"] = {}
   for (const side of DESIGN_SIDES) {
@@ -58,6 +59,7 @@ export function suggestFrame(garment: GarmentMeasurements, side: DesignSide): Pr
   if (garment.shirtType === "polo" && side === "front") {
     // On a child's polo the logo moves towards the buttons rather than off the shirt
     const flatWidth = Math.min(...garment.sizeChart.map((r) => r.chest)) * 5
+    if (!(flatWidth > 0)) return null
     const furthest = Math.floor((flatWidth - CHEST_LOGO.width_mm) / 2) - 10
     return { ...CHEST_LOGO, offset_x_mm: Math.min(CHEST_LOGO.offset_x_mm, furthest) }
   }
@@ -79,6 +81,7 @@ export function suggestFrame(garment: GarmentMeasurements, side: DesignSide): Pr
   }
 }
 
+/** `frames` is empty when nothing fits, and parsePrintSetup refuses that */
 export function suggestPrintSetup(garment: GarmentMeasurements, method: PrintMethod = "dtf"): PrintSetup {
   const frames: PrintSetup["frames"] = {}
   for (const side of DESIGN_SIDES) {

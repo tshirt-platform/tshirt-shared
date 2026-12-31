@@ -62,7 +62,7 @@ describe("a product's own print setup", () => {
 
   it.each([
     [{ method: "toString" }], [{ dpi: 72 }], [{ dpi: Number.NaN }], [{ max_colors: 1.5 }], [{ frames: {} }],
-    [{ frames: { front: { width_mm: 5, height_mm: 100, top_mm: 0 } } }], [{ min_line_mm: -1 }], [{ min_line_mm: 1000 }],
+    [{ frames: { front: { width_mm: 5, height_mm: 100, top_mm: 0 } } }], [{ min_line_mm: -1 }], [{ min_line_mm: 1000 }], [{ max_colors: 1e15 }], [{ min_image_dpi: 5000 }],
     [{ frames: { front: { width_mm: 1e300, height_mm: 100, top_mm: 0 } } }],
     [{ frames: { front: { width_mm: 100, height_mm: 100, top_mm: 0, offset_x_mm: 1e9 } } }],
   ])("rejects %j", (over) => expect(parsePrintSetup({ ...setup, ...over })).toBeNull())
