@@ -6,6 +6,8 @@ import type {
   PrintConfigMeta,
   SizeChartRow,
 } from "../types/print.types"
+import { SHIRT_TYPES } from "../constants/order.constants"
+import { isFlatPanel, parsePrintSetup } from "./print-setup"
 
 // Screen colours, tuned toward real cotton (fabric always reads duller than pure digital)
 export const DEFAULT_GARMENT_COLORS: GarmentColor[] = [
@@ -38,7 +40,7 @@ export const DEFAULT_PRINT_CONFIG_META: PrintConfigMeta = {
 }
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/
-const SHIRT_TYPES: readonly string[] = ["tshirt", "polo", "hoodie"]
+const isShirtType = (v: unknown): v is ShirtType => (SHIRT_TYPES as readonly unknown[]).includes(v)
 const SIDES: readonly string[] = ["front", "back"]
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -99,7 +101,7 @@ function parseMockupIds(raw: unknown): string[] {
 export function parsePrintConfig(raw: unknown): PrintConfigMeta | null {
   if (!isRecord(raw)) return null
 
-  const { size_chart, neck_drop_front_cm, neck_drop_back_cm, colors, shirt_type, mockups } = raw
+  const { size_chart, neck_drop_front_cm, neck_drop_back_cm, colors, shirt_type, mockups, print } = raw
   if (!Array.isArray(size_chart) || size_chart.length === 0) return null
   if (typeof neck_drop_front_cm !== "number" || neck_drop_front_cm < 0) return null
   if (typeof neck_drop_back_cm !== "number" || neck_drop_back_cm < 0) return null
@@ -122,25 +124,30 @@ export function parsePrintConfig(raw: unknown): PrintConfigMeta | null {
     }
   }
 
+  // A broken frame must not quietly turn into another print size
+  const setup = print === undefined || print === null ? undefined : parsePrintSetup(print)
+  if (setup === null) return null
+
   return {
-    shirt_type:
-      typeof shirt_type === "string" && SHIRT_TYPES.includes(shirt_type)
-        ? (shirt_type as ShirtType)
-        : undefined,
+    shirt_type: isShirtType(shirt_type) ? shirt_type : undefined,
     size_chart: rows,
     neck_drop_front_cm,
     neck_drop_back_cm,
     colors: parsedColors,
     mockups: parsedMockups,
+    ...(setup ? { print: setup } : {}),
   }
 }
 
 export function toGarmentMeasurements(meta: PrintConfigMeta): GarmentMeasurements {
+  // A bag has no collar, whatever was stored: prints on it are measured from the top edge
+  const flat = isFlatPanel(meta.shirt_type)
   return {
     shirtType: meta.shirt_type,
     sizeChart: meta.size_chart,
-    neckDropFrontCm: meta.neck_drop_front_cm,
-    neckDropBackCm: meta.neck_drop_back_cm,
+    neckDropFrontCm: flat ? 0 : meta.neck_drop_front_cm,
+    neckDropBackCm: flat ? 0 : meta.neck_drop_back_cm,
+    ...(meta.print ? { print: meta.print } : {}),
   }
 }
 

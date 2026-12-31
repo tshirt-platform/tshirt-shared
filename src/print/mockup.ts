@@ -26,7 +26,7 @@ export function toMockupRect(area: PrintArea): MockupRect {
   const scale = MOCKUP_AREA.bodyWidthMm / area.flatWidthMm
   const width = (area.widthMm * scale) / MOCKUP_AREA.widthMm
   return {
-    x: (1 - width) / 2,
+    x: (1 - width) / 2 + (area.offsetXMm * scale) / MOCKUP_AREA.widthMm,
     y: (area.topOffsetMm * scale - MOCKUP_AREA.topOffsetMm[area.side]) / MOCKUP_AREA.heightMm,
     width,
     height: (area.heightMm * scale) / MOCKUP_AREA.heightMm,

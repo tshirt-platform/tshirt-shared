@@ -1,4 +1,5 @@
 import type { DesignSide, ShirtType } from "./design.types"
+import type { PrintMethod, PrintSetup } from "./print-setup.types"
 
 export interface SizeChartRow {
   size: string
@@ -32,6 +33,8 @@ export interface PrintConfigMeta {
   colors: GarmentColor[]
   /** Render-service mockup ids per side, shown in this order. White shirts serve light colours, black ones dark */
   mockups?: Partial<Record<DesignSide, string[]>>
+  /** Frames, print method and quality set in the admin. Products without it get frames worked out from their size chart */
+  print?: PrintSetup
 }
 
 export interface GarmentMeasurements {
@@ -41,6 +44,7 @@ export interface GarmentMeasurements {
   /** Collar depth below HPS, cm */
   neckDropFrontCm: number
   neckDropBackCm: number
+  print?: PrintSetup
 }
 
 export interface PrintConfig {
@@ -63,6 +67,9 @@ export interface PrintArea {
   heightPx: number
   /** Distance from HPS down to the top edge of the print */
   topOffsetMm: number
+  /** How far the middle of the print lies to the right of the middle of the garment, as seen in the picture */
+  offsetXMm: number
+  dpi: number
   /** Flat garment width the print was sized against (smallest size) */
   flatWidthMm: number
 }
@@ -90,6 +97,13 @@ export type PrintPlacement = {
   reference: "HPS"
   top_offset_mm: number
   horizontal_offset_mm: number
+  /** Absent on orders placed before products had a print setup */
+  method?: PrintMethod
+  garment_type?: ShirtType
+  /** From HPS to the collar edge at the centre; the print starts `top_offset_mm - collar_drop_mm` below the collar */
+  collar_drop_mm?: number
+  min_line_mm?: number
+  max_colors?: number | null
 }
 
 export interface GarmentSnapshot {

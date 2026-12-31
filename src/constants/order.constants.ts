@@ -1,4 +1,4 @@
-export const SHIRT_TYPES = ["tshirt", "polo", "hoodie"] as const
+export const SHIRT_TYPES = ["tshirt", "longsleeve", "polo", "hoodie", "tote", "other"] as const
 
 export const SHIRT_SIZES = ["S", "M", "L", "XL", "XXL"] as const
 

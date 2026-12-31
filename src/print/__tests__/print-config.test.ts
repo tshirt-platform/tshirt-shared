@@ -4,6 +4,7 @@ import {
   DEFAULT_PRINT_CONFIG_META,
   findGarmentColor,
   parsePrintConfig,
+  toGarmentMeasurements,
   toGarmentSnapshot,
 } from "../print-config"
 
@@ -134,5 +135,12 @@ describe("toGarmentSnapshot", () => {
       needs_underbase: true,
       supplier_color_code: null,
     })
+  })
+})
+
+describe("toGarmentMeasurements", () => {
+  it("knows no collar on a bag, even when one was stored", () => {
+    expect(toGarmentMeasurements({ ...DEFAULT_PRINT_CONFIG_META, shirt_type: "tote" })).toMatchObject({ neckDropFrontCm: 0, neckDropBackCm: 0 })
+    expect(toGarmentMeasurements(DEFAULT_PRINT_CONFIG_META).neckDropFrontCm).toBe(DEFAULT_PRINT_CONFIG_META.neck_drop_front_cm)
   })
 })
