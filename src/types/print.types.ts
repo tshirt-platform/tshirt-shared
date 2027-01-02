@@ -1,4 +1,5 @@
 import type { DesignSide, ShirtType } from "./design.types"
+import type { GroupSlots } from "./group.types"
 import type { PrintMethod, PrintSetup } from "./print-setup.types"
 
 export interface SizeChartRow {
@@ -35,6 +36,8 @@ export interface PrintConfigMeta {
   mockups?: Partial<Record<DesignSide, string[]>>
   /** Frames, print method and quality set in the admin. Products without it get frames worked out from their size chart */
   print?: PrintSetup
+  /** Where the pictures of a group go. A side without one gets a slot worked out from the size chart */
+  group_slots?: GroupSlots
 }
 
 export interface GarmentMeasurements {

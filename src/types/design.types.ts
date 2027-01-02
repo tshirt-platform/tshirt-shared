@@ -1,3 +1,4 @@
+import type { GroupMember } from "./group.types"
 import type { DesignAsset, GarmentSnapshot } from "./print.types"
 
 export type DesignSide = "front" | "back"
@@ -22,6 +23,8 @@ export interface CartLineItemMetadata {
   /** One entry per printed side */
   designs: DesignAsset[]
   garment: GarmentSnapshot
+  /** Only on pieces that were ordered as a group */
+  group?: GroupMember
   /** First design mirrored here for consumers that predate multi-side designs */
   design_png_url: string
   design_json_url: string
