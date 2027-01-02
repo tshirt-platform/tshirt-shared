@@ -7,6 +7,7 @@ import type {
   SizeChartRow,
 } from "../types/print.types"
 import { SHIRT_TYPES } from "../constants/order.constants"
+import { parseGroupSlots } from "./group-slot"
 import { isFlatPanel, parsePrintSetup } from "./print-setup"
 
 // Screen colours, tuned toward real cotton (fabric always reads duller than pure digital)
@@ -101,7 +102,7 @@ function parseMockupIds(raw: unknown): string[] {
 export function parsePrintConfig(raw: unknown): PrintConfigMeta | null {
   if (!isRecord(raw)) return null
 
-  const { size_chart, neck_drop_front_cm, neck_drop_back_cm, colors, shirt_type, mockups, print } = raw
+  const { size_chart, neck_drop_front_cm, neck_drop_back_cm, colors, shirt_type, mockups, print, group_slots } = raw
   if (!Array.isArray(size_chart) || size_chart.length === 0) return null
   if (typeof neck_drop_front_cm !== "number" || neck_drop_front_cm < 0) return null
   if (typeof neck_drop_back_cm !== "number" || neck_drop_back_cm < 0) return null
@@ -127,6 +128,8 @@ export function parsePrintConfig(raw: unknown): PrintConfigMeta | null {
   // A broken frame must not quietly turn into another print size
   const setup = print === undefined || print === null ? undefined : parsePrintSetup(print)
   if (setup === null) return null
+  const slots = group_slots === undefined || group_slots === null ? undefined : parseGroupSlots(group_slots)
+  if (slots === null) return null
 
   return {
     shirt_type: isShirtType(shirt_type) ? shirt_type : undefined,
@@ -136,6 +139,7 @@ export function parsePrintConfig(raw: unknown): PrintConfigMeta | null {
     colors: parsedColors,
     mockups: parsedMockups,
     ...(setup ? { print: setup } : {}),
+    ...(slots && Object.keys(slots).length > 0 ? { group_slots: slots } : {}),
   }
 }
 
@@ -156,8 +160,9 @@ export function findGarmentColor(
   colors: GarmentColor[] = DEFAULT_GARMENT_COLORS
 ): GarmentColor | null {
   if (!name) return null
-  const key = name.trim().toLowerCase()
-  return colors.find((c) => c.name.toLowerCase() === key) ?? null
+  // Typed on another keyboard, the same accents can be other characters
+  const key = (v: string) => v.trim().toLowerCase().normalize("NFC")
+  return colors.find((c) => key(c.name) === key(name)) ?? null
 }
 
 export function toGarmentSnapshot(size: string, color: GarmentColor): GarmentSnapshot {
